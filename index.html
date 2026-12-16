@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta CNPJ · Dados públicos da Receita Federal</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header>
+  <h1>Consulta CNPJ · dados públicos da Receita Federal</h1>
+  <p>Situação cadastral, CNAE, razão social, contato cadastrado e sócio-administrador — consulta individual ou em lote, com qualificação de procedência.</p>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card">
+      <h2>Consulta individual</h2>
+      <div class="row">
+        <div><label for="one">CNPJ (com ou sem máscara)</label><input type="text" id="one" placeholder="00.000.000/0000-00"></div>
+        <div style="flex:none;min-width:0"><button id="btnOne">Consultar</button></div>
+      </div>
+      <h2 style="margin-top:18px">Base de CNPJs (.xlsx ou .csv)</h2>
+      <div id="drop" class="drop">
+        <b>Arraste a planilha aqui</b> ou <label class="lnk">escolha o arquivo<input type="file" id="file" accept=".xlsx,.xlsm,.csv,.txt" hidden></label>
+        <div class="muted">Excel (.xlsx / .xlsm) ou CSV separado por ; , ou tabulação. A leitura é feita no navegador: o arquivo não sai do seu computador.</div>
+        <div id="fileName" class="fname"></div>
+      </div>
+      <div id="baseCfg" style="display:none;margin-top:10px">
+        <div class="row">
+          <div><label for="selSheet">Aba</label><select id="selSheet"></select></div>
+          <div><label for="selCol">Coluna do CNPJ</label><select id="selCol"></select></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div><label for="selFCol">Filtrar pela coluna (opcional)</label><select id="selFCol"></select></div>
+          <div><label for="selFVal">Valor do filtro</label><select id="selFVal"></select></div>
+        </div>
+        <label style="margin-top:8px"><input type="checkbox" id="incBase" checked> Levar as colunas da base (vendedor, município, segmento…) para a exportação</label>
+        <div id="baseInfo" class="binfo"></div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnUseBase">Usar estes CNPJs no lote</button>
+          <button class="ghost" id="btnDropBase">Remover base</button>
+        </div>
+      </div>
+      <h2 style="margin-top:18px">Consulta em lote</h2>
+      <label for="list">CNPJs do lote (vêm da base ou podem ser colados, um por linha)</label>
+      <textarea id="list" placeholder="56599000185&#10;55904000114&#10;..."></textarea>
+      <div id="listInfo" class="muted" style="margin-top:4px"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnStart">Iniciar lote</button>
+        <button class="ghost" id="btnPause" disabled>Pausar</button>
+        <button class="ghost" id="btnStop" disabled>Cancelar</button>
+        <span class="muted" id="prog"></span>
+      </div>
+      <div class="bar"><i id="barI"></i></div>
+      <div id="log"></div>
+    </section>
+
+    <section class="card">
+      <h2>Configurações</h2>
+      <div class="row">
+        <div>
+          <label for="prov">Fonte dos dados</label>
+          <select id="prov">
+            <option value="auto">Automático (BrasilAPI → OpenCNPJ → CNPJ.ws)</option>
+            <option value="brasilapi">Só BrasilAPI</option>
+            <option value="opencnpj">Só OpenCNPJ</option>
+            <option value="cnpjws">Só CNPJ.ws (3 consultas/min)</option>
+          </select>
+        </div>
+        <div><label for="gap">Intervalo entre consultas (ms)</label><input type="number" id="gap" value="1200" min="0" step="100"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div><label for="uf">UF esperada (vazio = qualquer)</label><input type="text" id="uf" value="PI" maxlength="2"></div>
+        <div><label for="useCache"><input type="checkbox" id="useCache" checked> Reaproveitar consultas já feitas (cache neste navegador)</label></div>
+      </div>
+      <div style="margin-top:10px">
+        <label for="cnaes">CNAEs do perfil "procedente" (prefixos, separados por vírgula)</label>
+        <input type="text" id="cnaes" value="4711,4712,4721,4722,4723,4724,4729,4771,4772,4637,4639,4644,4646,4649,4691,4693">
+        <div class="muted" style="margin-top:4px">Padrão: supermercados e mercearias, padaria, açougue, bebidas, hortifrúti, outros alimentos, farmácia e drogaria, perfumaria e cosméticos, e atacado de alimentos, farmacêuticos, cosméticos e de uso pessoal.</div>
+      </div>
+      <details style="margin-top:12px">
+        <summary>Como a procedência é definida</summary>
+        <ul class="muted">
+          <li><b>Procedente</b>: situação ATIVA, CNAE principal no perfil e na UF esperada.</li>
+          <li><b>Verificar</b>: ativa, mas o CNAE perfil só aparece como secundário, o CNAE está fora do perfil ou o endereço está em outra UF.</li>
+          <li><b>Descartar</b>: situação BAIXADA, INAPTA, SUSPENSA ou NULA, ou CNPJ com dígito verificador inválido.</li>
+          <li><b>Erro</b>: CNPJ não encontrado ou fonte indisponível. Dá para repetir depois.</li>
+        </ul>
+      </details>
+      <div class="note">
+        <b>Importante sobre contatos:</b> a base pública da Receita traz o <b>telefone e o e-mail cadastrados da empresa</b> (estabelecimento) e o <b>nome e a qualificação dos sócios</b>. Ela <b>não</b> traz telefone nem e-mail pessoal do sócio, e o CPF vem mascarado. Por isso a aplicação mostra o sócio-administrador junto com o contato cadastrado da empresa. Os dados podem ter algumas semanas de defasagem em relação à Receita.
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="ghost" id="btnClearCache">Limpar cache</button>
+        <span class="muted" id="cacheInfo"></span>
+      </div>
+    </section>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section class="card">
+    <div class="toolbar">
+      <input type="text" id="q" placeholder="Filtrar por nome, município, CNAE, sócio…">
+      <button class="sec" id="btnXlsx" disabled>Exportar Excel</button>
+      <button class="sec" id="btnCsv" disabled>Exportar CSV</button>
+      <button class="ghost" id="btnRetry" disabled>Repetir os com erro</button>
+      <button class="ghost" id="btnClear">Limpar resultados</button>
+      <span class="muted" id="cnt"></span>
+    </div>
+    <div class="tbwrap">
+      <table>
+        <thead><tr>
+          <th>CNPJ</th><th>Procedência</th><th>Situação</th><th>Razão social / Fantasia</th><th>CNAE principal</th>
+          <th>Município/UF</th><th>Telefone (Receita)</th><th>E-mail (Receita)</th><th>Sócio-administrador</th><th>Fonte</th>
+        </tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div class="muted" style="margin-top:6px">Clique numa linha para ver endereço, CNAEs secundários e todos os sócios.</div>
+  </section>
+</main>
+
+<script src="js/util.js"></script>
+<script src="js/cache.js"></script>
+<script src="js/providers.js"></script>
+<script src="js/classify.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/xlsx-reader.js"></script>
+<script src="js/xlsx-writer.js"></script>
+<script src="js/csv.js"></script>
+<script src="js/batch.js"></script>
+<script src="js/table.js"></script>
+<script src="js/export.js"></script>
+<script src="js/base.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

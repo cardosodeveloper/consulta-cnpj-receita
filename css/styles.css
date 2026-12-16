@@ -1,0 +1,60 @@
+/* Consulta CNPJ · estilos */
+:root{
+  --bg:#f5f6f8; --card:#fff; --ink:#1b2230; --mut:#667085; --line:#e4e7ec;
+  --pri:#1f4fd1; --pri2:#e8eefc; --ok:#12805c; --okbg:#e3f5ec; --warn:#a15c00; --warnbg:#fff2dc;
+  --bad:#b42318; --badbg:#fde8e7; --gray:#475467; --graybg:#eef0f3;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#0f1b3d;color:#fff;padding:18px 24px}
+header h1{margin:0;font-size:19px;font-weight:650}
+header p{margin:4px 0 0;color:#b9c3dd;font-size:13px}
+main{max-width:1500px;margin:0 auto;padding:18px 24px 40px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:15px;margin:0 0 10px}
+label{font-size:12px;color:var(--mut);display:block;margin-bottom:4px}
+input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid #cfd4dc;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:92px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.row>div{flex:1;min-width:140px}
+button,.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;border:1px solid var(--pri);background:var(--pri);color:#fff;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+button.sec,.btn.sec{background:#fff;color:var(--pri)}
+button.ghost{background:#fff;color:var(--gray);border-color:#cfd4dc}
+button:disabled{opacity:.45;cursor:not-allowed}
+.muted{color:var(--mut);font-size:12.5px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:16px 0}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.kpi.on{outline:2px solid var(--pri)}
+.kpi b{display:block;font-size:20px}
+.kpi span{font-size:12px;color:var(--mut)}
+.bar{height:8px;background:var(--graybg);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
+.tbwrap{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:#f9fafb;font-weight:600;z-index:1;white-space:nowrap}
+tbody tr.main{cursor:pointer}
+tbody tr.main:hover{background:#f7f9ff}
+td.mono{font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.t-ok{background:var(--okbg);color:var(--ok)} .t-warn{background:var(--warnbg);color:var(--warn)}
+.t-bad{background:var(--badbg);color:var(--bad)} .t-gray{background:var(--graybg);color:var(--gray)}
+.t-pri{background:var(--pri2);color:var(--pri)}
+tr.det td{background:#fbfcfe}
+.det-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.det-grid h4{margin:0 0 4px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.det-grid ul{margin:0;padding-left:16px}
+.note{background:#fffbea;border:1px solid #f3e1a5;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#5c4a00;margin-top:12px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.toolbar input{max-width:320px}
+details summary{cursor:pointer;color:var(--pri);font-weight:600;font-size:13px}
+#log{font-size:12px;color:var(--mut);margin-top:8px;min-height:18px}
+.drop{border:2px dashed #c5cde0;border-radius:10px;padding:14px;text-align:center;background:#fafbff;transition:.15s}
+.drop.over{border-color:var(--pri);background:var(--pri2)}
+.drop .lnk{display:inline;color:var(--pri);font-size:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.fname{margin-top:6px;font-weight:600;font-size:12.5px;color:var(--ink)}
+.binfo{margin-top:8px;font-size:12.5px;background:#f4f6fa;border-radius:8px;padding:8px 10px}
+.binfo .bad{color:var(--bad);font-weight:600}
