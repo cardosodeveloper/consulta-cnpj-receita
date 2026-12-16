@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta CNPJ · Dados públicos da Receita Federal</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1b2230; --mut:#667085; --line:#e4e7ec;
+    --pri:#1f4fd1; --pri2:#e8eefc; --ok:#12805c; --okbg:#e3f5ec; --warn:#a15c00; --warnbg:#fff2dc;
+    --bad:#b42318; --badbg:#fde8e7; --gray:#475467; --graybg:#eef0f3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:#0f1b3d;color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:19px;font-weight:650}
+  header p{margin:4px 0 0;color:#b9c3dd;font-size:13px}
+  main{max-width:1500px;margin:0 auto;padding:18px 24px 40px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:980px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h2{font-size:15px;margin:0 0 10px}
+  label{font-size:12px;color:var(--mut);display:block;margin-bottom:4px}
+  input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid #cfd4dc;border-radius:8px;font:inherit;background:#fff}
+  textarea{min-height:92px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+  .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  .row>div{flex:1;min-width:140px}
+  button,.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;border:1px solid var(--pri);background:var(--pri);color:#fff;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+  button.sec,.btn.sec{background:#fff;color:var(--pri)}
+  button.ghost{background:#fff;color:var(--gray);border-color:#cfd4dc}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .muted{color:var(--mut);font-size:12.5px}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:16px 0}
+  @media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+  .kpi.on{outline:2px solid var(--pri)}
+  .kpi b{display:block;font-size:20px}
+  .kpi span{font-size:12px;color:var(--mut)}
+  .bar{height:8px;background:var(--graybg);border-radius:99px;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
+  .tbwrap{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{position:sticky;top:0;background:#f9fafb;font-weight:600;z-index:1;white-space:nowrap}
+  tbody tr.main{cursor:pointer}
+  tbody tr.main:hover{background:#f7f9ff}
+  td.mono{font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap}
+  .t-ok{background:var(--okbg);color:var(--ok)} .t-warn{background:var(--warnbg);color:var(--warn)}
+  .t-bad{background:var(--badbg);color:var(--bad)} .t-gray{background:var(--graybg);color:var(--gray)}
+  .t-pri{background:var(--pri2);color:var(--pri)}
+  tr.det td{background:#fbfcfe}
+  .det-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  .det-grid h4{margin:0 0 4px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+  .det-grid ul{margin:0;padding-left:16px}
+  .note{background:#fffbea;border:1px solid #f3e1a5;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#5c4a00;margin-top:12px}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .toolbar input{max-width:320px}
+  details summary{cursor:pointer;color:var(--pri);font-weight:600;font-size:13px}
+  #log{font-size:12px;color:var(--mut);margin-top:8px;min-height:18px}
+  .drop{border:2px dashed #c5cde0;border-radius:10px;padding:14px;text-align:center;background:#fafbff;transition:.15s}
+  .drop.over{border-color:var(--pri);background:var(--pri2)}
+  .drop .lnk{display:inline;color:var(--pri);font-size:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+  .fname{margin-top:6px;font-weight:600;font-size:12.5px;color:var(--ink)}
+  .binfo{margin-top:8px;font-size:12.5px;background:#f4f6fa;border-radius:8px;padding:8px 10px}
+  .binfo .bad{color:var(--bad);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>Consulta CNPJ · dados públicos da Receita Federal</h1>
+  <p>Situação cadastral, CNAE, razão social, contato cadastrado e sócio-administrador — consulta individual ou em lote, com qualificação de procedência.</p>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card">
+      <h2>Consulta individual</h2>
+      <div class="row">
+        <div><label for="one">CNPJ (com ou sem máscara)</label><input type="text" id="one" placeholder="00.000.000/0000-00"></div>
+        <div style="flex:none;min-width:0"><button id="btnOne">Consultar</button></div>
+      </div>
+      <h2 style="margin-top:18px">Base de CNPJs (.xlsx ou .csv)</h2>
+      <div id="drop" class="drop">
+        <b>Arraste a planilha aqui</b> ou <label class="lnk">escolha o arquivo<input type="file" id="file" accept=".xlsx,.xlsm,.csv,.txt" hidden></label>
+        <div class="muted">Excel (.xlsx / .xlsm) ou CSV separado por ; , ou tabulação. A leitura é feita no navegador: o arquivo não sai do seu computador.</div>
+        <div id="fileName" class="fname"></div>
+      </div>
+      <div id="baseCfg" style="display:none;margin-top:10px">
+        <div class="row">
+          <div><label for="selSheet">Aba</label><select id="selSheet"></select></div>
+          <div><label for="selCol">Coluna do CNPJ</label><select id="selCol"></select></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div><label for="selFCol">Filtrar pela coluna (opcional)</label><select id="selFCol"></select></div>
+          <div><label for="selFVal">Valor do filtro</label><select id="selFVal"></select></div>
+        </div>
+        <label style="margin-top:8px"><input type="checkbox" id="incBase" checked> Levar as colunas da base (vendedor, município, segmento…) para a exportação</label>
+        <div id="baseInfo" class="binfo"></div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnUseBase">Usar estes CNPJs no lote</button>
+          <button class="ghost" id="btnDropBase">Remover base</button>
+        </div>
+      </div>
+      <h2 style="margin-top:18px">Consulta em lote</h2>
+      <label for="list">CNPJs do lote (vêm da base ou podem ser colados, um por linha)</label>
+      <textarea id="list" placeholder="56599000185&#10;55904000114&#10;..."></textarea>
+      <div id="listInfo" class="muted" style="margin-top:4px"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnStart">Iniciar lote</button>
+        <button class="ghost" id="btnPause" disabled>Pausar</button>
+        <button class="ghost" id="btnStop" disabled>Cancelar</button>
+        <span class="muted" id="prog"></span>
+      </div>
+      <div class="bar"><i id="barI"></i></div>
+      <div id="log"></div>
+    </section>
+
+    <section class="card">
+      <h2>Configurações</h2>
+      <div class="row">
+        <div>
+          <label for="prov">Fonte dos dados</label>
+          <select id="prov">
+            <option value="auto">Automático (BrasilAPI → OpenCNPJ → CNPJ.ws)</option>
+            <option value="brasilapi">Só BrasilAPI</option>
+            <option value="opencnpj">Só OpenCNPJ</option>
+            <option value="cnpjws">Só CNPJ.ws (3 consultas/min)</option>
+          </select>
+        </div>
+        <div><label for="gap">Intervalo entre consultas (ms)</label><input type="number" id="gap" value="1200" min="0" step="100"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div><label for="uf">UF esperada (vazio = qualquer)</label><input type="text" id="uf" value="PI" maxlength="2"></div>
+        <div><label for="useCache"><input type="checkbox" id="useCache" checked> Reaproveitar consultas já feitas (cache neste navegador)</label></div>
+      </div>
+      <div style="margin-top:10px">
+        <label for="cnaes">CNAEs do perfil "procedente" (prefixos, separados por vírgula)</label>
+        <input type="text" id="cnaes" value="4711,4712,4721,4722,4723,4724,4729,4771,4772,4637,4639,4644,4646,4649,4691,4693">
+        <div class="muted" style="margin-top:4px">Padrão: supermercados e mercearias, padaria, açougue, bebidas, hortifrúti, outros alimentos, farmácia e drogaria, perfumaria e cosméticos, e atacado de alimentos, farmacêuticos, cosméticos e de uso pessoal.</div>
+      </div>
+      <details style="margin-top:12px">
+        <summary>Como a procedência é definida</summary>
+        <ul class="muted">
+          <li><b>Procedente</b>: situação ATIVA, CNAE principal no perfil e na UF esperada.</li>
+          <li><b>Verificar</b>: ativa, mas o CNAE perfil só aparece como secundário, o CNAE está fora do perfil ou o endereço está em outra UF.</li>
+          <li><b>Descartar</b>: situação BAIXADA, INAPTA, SUSPENSA ou NULA, ou CNPJ com dígito verificador inválido.</li>
+          <li><b>Erro</b>: CNPJ não encontrado ou fonte indisponível. Dá para repetir depois.</li>
+        </ul>
+      </details>
+      <div class="note">
+        <b>Importante sobre contatos:</b> a base pública da Receita traz o <b>telefone e o e-mail cadastrados da empresa</b> (estabelecimento) e o <b>nome e a qualificação dos sócios</b>. Ela <b>não</b> traz telefone nem e-mail pessoal do sócio, e o CPF vem mascarado. Por isso a aplicação mostra o sócio-administrador junto com o contato cadastrado da empresa. Os dados podem ter algumas semanas de defasagem em relação à Receita.
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="ghost" id="btnClearCache">Limpar cache</button>
+        <span class="muted" id="cacheInfo"></span>
+      </div>
+    </section>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section class="card">
+    <div class="toolbar">
+      <input type="text" id="q" placeholder="Filtrar por nome, município, CNAE, sócio…">
+      <button class="sec" id="btnXlsx" disabled>Exportar Excel</button>
+      <button class="sec" id="btnCsv" disabled>Exportar CSV</button>
+      <button class="ghost" id="btnRetry" disabled>Repetir os com erro</button>
+      <button class="ghost" id="btnClear">Limpar resultados</button>
+      <span class="muted" id="cnt"></span>
+    </div>
+    <div class="tbwrap">
+      <table>
+        <thead><tr>
+          <th>CNPJ</th><th>Procedência</th><th>Situação</th><th>Razão social / Fantasia</th><th>CNAE principal</th>
+          <th>Município/UF</th><th>Telefone (Receita)</th><th>E-mail (Receita)</th><th>Sócio-administrador</th><th>Fonte</th>
+        </tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div class="muted" style="margin-top:6px">Clique numa linha para ver endereço, CNAEs secundários e todos os sócios.</div>
+  </section>
+</main>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- CNPJ ---------- */
+function digits(s){ return String(s == null ? '' : s).replace(/\D/g,''); }
+function norm(s){
+  var d = digits(s);
+  if (!d) return '';
+  if (d.length > 14) return d;      // inválido, mantém para mostrar
+  return d.padStart(14,'0');        // repõe zeros perdidos no Excel
+}
+function validCnpj(c){
+  if (!/^\d{14}$/.test(c) || /^(\d)\1{13}$/.test(c)) return false;
+  function dv(base, w){ var s=0; for (var i=0;i<w.length;i++) s += +base[i]*w[i]; s%=11; return s<2?0:11-s; }
+  var w1=[5,4,3,2,9,8,7,6,5,4,3,2], w2=[6].concat(w1);
+  return dv(c,w1)===+c[12] && dv(c,w2)===+c[13];
+}
+function fmtCnpj(c){ return /^\d{14}$/.test(c) ? c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5') : c; }
+function fmtCnae(c){ c = digits(c); if (c.length===6) c='0'+c; return c.length===7 ? c.replace(/^(\d{4})(\d)(\d{2})$/,'$1-$2/$3') : c; }
+function fmtTel(t){
+  var d = digits(t); if (!d) return '';
+  if (d.length===10) return '('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6);
+  if (d.length===11) return '('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7);
+  return d;
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];}); }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+/* ---------- Fontes de dados (normalizadas para um modelo único) ---------- */
+function HttpErr(status, msg){ var e = new Error(msg||('HTTP '+status)); e.status = status; return e; }
+async function getJson(url){
+  var ctl = new AbortController(); var to = setTimeout(function(){ ctl.abort(); }, 25000);
+  try {
+    var r = await fetch(url, { signal: ctl.signal, headers: { 'Accept':'application/json' } });
+    if (r.status === 404) throw HttpErr(404, 'CNPJ não encontrado');
+    if (r.status === 429) throw HttpErr(429, 'Limite de consultas atingido');
+    if (!r.ok) throw HttpErr(r.status);
+    return await r.json();
+  } catch (e) {
+    if (e.name === 'AbortError') throw HttpErr(0, 'Tempo esgotado');
+    if (e.status === undefined) throw HttpErr(0, 'Falha de rede/CORS');
+    throw e;
+  } finally { clearTimeout(to); }
+}
+function joinTel(ddd, num){ var a = digits(ddd), b = digits(num); if (!b) return ''; return (b.length>=10 ? b : a+b); }
+
+var PROVIDERS = {
+  brasilapi: { name:'BrasilAPI', async get(c){
+    var d = await getJson('https://brasilapi.com.br/api/cnpj/v1/'+c);
+    return {
+      razao: d.razao_social, fantasia: d.nome_fantasia, situacao: d.descricao_situacao_cadastral,
+      dataSituacao: d.data_situacao_cadastral, inicio: d.data_inicio_atividade,
+      cnae: d.cnae_fiscal ? String(d.cnae_fiscal) : '', cnaeDesc: d.cnae_fiscal_descricao,
+      secundarios: (d.cnaes_secundarios||[]).filter(function(x){return x && +x.codigo;}).map(function(x){return {cod:String(x.codigo), desc:x.descricao};}),
+      tels: [d.ddd_telefone_1, d.ddd_telefone_2].map(digits).filter(Boolean),
+      email: d.email || '',
+      end: [d.descricao_tipo_de_logradouro, d.logradouro, d.numero, d.complemento, d.bairro].filter(Boolean).join(' '),
+      municipio: d.municipio, uf: d.uf, cep: d.cep, porte: d.porte, natureza: d.natureza_juridica,
+      mei: d.opcao_pelo_mei, simples: d.opcao_pelo_simples,
+      socios: (d.qsa||[]).map(function(s){ return { nome:s.nome_socio, qual:s.qualificacao_socio, entrada:s.data_entrada_sociedade }; })
+    };
+  }},
+  opencnpj: { name:'OpenCNPJ', async get(c){
+    var j = await getJson('https://kitana.opencnpj.com/cnpj/'+c);
+    var d = j && (j.data || j);
+    if (!d || (j.success === false)) throw HttpErr(404, (j && j.message) || 'CNPJ não encontrado');
+    var cn = d.cnaes || [];
+    var tels = Array.isArray(d.telefone) ? d.telefone : (d.telefones || [d.telefone]);
+    tels = (tels||[]).map(function(t){ return typeof t==='object' && t ? joinTel(t.ddd, t.numero) : digits(t); }).filter(Boolean);
+    return {
+      razao: d.razaoSocial, fantasia: d.nomeFantasia, situacao: d.situacaoCadastral,
+      dataSituacao: d.dataSituacaoCadastral, inicio: d.dataInicioAtividades,
+      cnae: cn[0] ? String(cn[0].cnae||'') : '', cnaeDesc: cn[0] ? cn[0].descricao : '',
+      secundarios: cn.slice(1).map(function(x){ return {cod:String(x.cnae||''), desc:x.descricao}; }),
+      tels: tels, email: d.email || '',
+      end: [d.logradouro, d.numero, d.complemento, d.bairro].filter(Boolean).join(' '),
+      municipio: d.municipio, uf: d.uf, cep: d.cep, porte: d.porte || '', natureza: d.naturezaJuridica,
+      mei: d.opcaoMei, simples: d.opcaoSimples,
+      socios: (d.socios||[]).map(function(s){ return { nome:s.nomeSocio, qual:s.descricao, entrada:s.dataEntradaSociedade }; })
+    };
+  }},
+  cnpjws: { name:'CNPJ.ws', async get(c){
+    var d = await getJson('https://publica.cnpj.ws/cnpj/'+c);
+    var e = d.estabelecimento || {};
+    var ap = e.atividade_principal || {};
+    return {
+      razao: d.razao_social, fantasia: e.nome_fantasia, situacao: e.situacao_cadastral,
+      dataSituacao: e.data_situacao_cadastral, inicio: e.data_inicio_atividade,
+      cnae: ap.id || ap.subclasse || '', cnaeDesc: ap.descricao,
+      secundarios: (e.atividades_secundarias||[]).map(function(x){ return {cod:String(x.id||x.subclasse||''), desc:x.descricao}; }),
+      tels: [joinTel(e.ddd1,e.telefone1), joinTel(e.ddd2,e.telefone2)].filter(Boolean),
+      email: e.email || '',
+      end: [e.tipo_logradouro, e.logradouro, e.numero, e.complemento, e.bairro].filter(Boolean).join(' '),
+      municipio: e.cidade && e.cidade.nome, uf: e.estado && e.estado.sigla, cep: e.cep,
+      porte: d.porte && d.porte.descricao, natureza: d.natureza_juridica && d.natureza_juridica.descricao,
+      mei: d.simples && d.simples.mei, simples: d.simples && d.simples.simples,
+      socios: (d.socios||[]).map(function(s){ return { nome:s.nome, qual:s.qualificacao_socio && s.qualificacao_socio.descricao, entrada:s.data_entrada }; })
+    };
+  }}
+};
+
+async function lookup(c){
+  var pv = $('prov').value;
+  var order = pv === 'auto' ? ['brasilapi','opencnpj','cnpjws'] : [pv];
+  var lastErr = null;
+  for (var i=0;i<order.length;i++){
+    var p = PROVIDERS[order[i]];
+    for (var attempt=0; attempt<3; attempt++){
+      try {
+        var data = await p.get(c);
+        data.fonte = p.name;
+        return data;
+      } catch (e) {
+        lastErr = e;
+        if (e.status === 404) return { erro:'CNPJ não encontrado na Receita', fonte:p.name, notFound:true };
+        if (e.status === 429 && pv !== 'auto') { log('Limite atingido em '+p.name+'. Aguardando 30 s…'); await sleep(30000); continue; }
+        if (e.status === 429) break;               // no automático, passa para a próxima fonte
+        if (attempt < 1) { await sleep(1500); continue; }
+        break;
+      }
+    }
+  }
+  return { erro: (lastErr && lastErr.message) || 'Falha na consulta', fonte:'—' };
+}
+
+/* ---------- Qualificação ---------- */
+function cnaePrefixes(){ return $('cnaes').value.split(/[,;\s]+/).map(digits).filter(Boolean); }
+function inPerfil(cod, pref){ cod = digits(cod); if (cod.length===6) cod='0'+cod; return pref.some(function(p){ return cod.indexOf(p)===0; }); }
+var ADM = /administrador|diretor|presidente|titular|empres[áa]rio|s[óo]cio.gerente|gerente/i;
+function socioAdm(r){
+  var s = r.socios || [];
+  var a = s.filter(function(x){ return ADM.test(x.qual||''); });
+  if (a.length) return a[0];
+  if (s.length) return s[0];
+  if (r.mei || /individual|empres[áa]rio/i.test(r.natureza||'')) return { nome:(r.razao||'').replace(/\s*\d{11}$/,''), qual:'Titular (empresário individual)' };
+  return null;
+}
+function classify(r){
+  if (!r.valido) return { k:'Descartar', why:'Dígito verificador inválido' };
+  if (r.erro) return r.notFound ? { k:'Descartar', why:r.erro } : { k:'Erro', why:r.erro };
+  var sit = String(r.situacao||'').toUpperCase();
+  if (sit && sit !== 'ATIVA') return { k:'Descartar', why:'Situação '+sit };
+  var uf = $('uf').value.trim().toUpperCase();
+  var pref = cnaePrefixes();
+  var why = [];
+  var princ = inPerfil(r.cnae, pref);
+  var sec = (r.secundarios||[]).some(function(x){ return inPerfil(x.cod, pref); });
+  if (uf && r.uf && String(r.uf).toUpperCase() !== uf) why.push('Fora da UF ('+r.uf+')');
+  if (!princ) why.push(sec ? 'CNAE do perfil só como secundário' : 'CNAE fora do perfil');
+  return why.length ? { k:'Verificar', why:why.join(' · ') } : { k:'Procedente', why:'Ativa, CNAE do perfil' + (uf?' e na UF '+uf:'') };
+}
+
+/* ---------- Cache ---------- */
+var CK = 'cnpjcache_v1:';
+function cacheGet(c){ try { var s = localStorage.getItem(CK+c); return s ? JSON.parse(s) : null; } catch(e){ return null; } }
+function cacheSet(c,v){ try { localStorage.setItem(CK+c, JSON.stringify(v)); } catch(e){} }
+function cacheCount(){ try { var n=0; for (var i=0;i<localStorage.length;i++) if ((localStorage.key(i)||'').indexOf(CK)===0) n++; return n; } catch(e){ return 0; } }
+function cacheClear(){ try { var ks=[]; for (var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if (k && k.indexOf(CK)===0) ks.push(k);} ks.forEach(function(k){ localStorage.removeItem(k); }); } catch(e){} }
+function showCache(){ $('cacheInfo').textContent = cacheCount() + ' CNPJs no cache'; }
+
+/* ---------- Estado e lote ---------- */
+var results = new Map();   // cnpj -> registro
+var filterK = '';
+var run = { active:false, paused:false, stop:false };
+
+function parseList(txt){
+  var out = [], seen = new Set();
+  String(txt||'').split(/[\n,;\t]+/).forEach(function(x){
+    var c = norm(x); if (c && !seen.has(c)) { seen.add(c); out.push(c); }
+  });
+  return out;
+}
+
+async function consult(c, useCache){
+  var rec = { cnpj:c, valido: validCnpj(c) };
+  if (!rec.valido) { rec.erro = 'Dígito verificador inválido'; rec.fonte='—'; }
+  else {
+    var cached = useCache ? cacheGet(c) : null;
+    var data = cached || await lookup(c);
+    Object.assign(rec, data);
+    if (cached) rec.cache = true;
+    else if (!data.erro || data.notFound) cacheSet(c, data);
+  }
+  rec.adm = socioAdm(rec);
+  rec.cls = classify(rec);
+  results.set(c, rec);
+  return rec;
+}
+
+async function runBatch(list){
+  if (run.active) return;
+  run = { active:true, paused:false, stop:false };
+  setBtns();
+  var t0 = Date.now(), net = 0, useCache = $('useCache').checked, gap = Math.max(0, +$('gap').value || 0);
+  for (var i=0;i<list.length;i++){
+    while (run.paused && !run.stop) await sleep(300);
+    if (run.stop) break;
+    var c = list[i];
+    var fromCache = useCache && validCnpj(c) && cacheGet(c);
+    var rec = await consult(c, useCache);
+    upsertRow(rec);
+    if (!fromCache && rec.valido) { net++; if (i < list.length-1) await sleep(gap); }
+    var done = i+1, el = (Date.now()-t0)/1000, eta = done ? el/done*(list.length-done) : 0;
+    $('barI').style.width = (done/list.length*100).toFixed(1)+'%';
+    $('prog').textContent = done+' de '+list.length+' · faltam ~'+fmtTime(eta);
+    if (done % 10 === 0) { kpis(); showCache(); }
+  }
+  run.active = false;
+  log(run.stop ? 'Lote cancelado.' : 'Lote concluído: '+list.length+' CNPJs ('+net+' consultas novas).');
+  kpis(); showCache(); setBtns(); listInfo();
+}
+function fmtTime(s){ s=Math.round(s); if (s<60) return s+' s'; var m=Math.floor(s/60); if (m<60) return m+' min'; return Math.floor(m/60)+' h '+(m%60)+' min'; }
+function log(t){ $('log').textContent = t; }
+
+/* ---------- Tabela ---------- */
+var TAG = { 'Procedente':'t-ok', 'Verificar':'t-warn', 'Descartar':'t-bad', 'Erro':'t-gray' };
+function sitTag(s){ s = String(s||'').toUpperCase(); if (!s) return ''; return '<span class="tag '+(s==='ATIVA'?'t-ok':'t-bad')+'">'+esc(s)+'</span>'; }
+function matches(r){
+  if (filterK && r.cls.k !== filterK) return false;
+  var q = $('q').value.trim().toLowerCase(); if (!q) return true;
+  var hay = [r.cnpj, r.razao, r.fantasia, r.municipio, r.uf, r.cnae, r.cnaeDesc, r.email, r.adm && r.adm.nome, r.cls.k, r.cls.why].join(' ').toLowerCase();
+  return hay.indexOf(q) >= 0;
+}
+function rowHtml(r){
+  return '<td class="mono">'+fmtCnpj(r.cnpj)+'</td>'+
+    '<td><span class="tag '+TAG[r.cls.k]+'">'+r.cls.k+'</span><div class="muted">'+esc(r.cls.why)+'</div></td>'+
+    '<td>'+(r.erro && !r.situacao ? '<span class="tag t-gray">—</span>' : sitTag(r.situacao))+(r.dataSituacao?'<div class="muted">desde '+esc(r.dataSituacao)+'</div>':'')+'</td>'+
+    '<td><b>'+esc(r.razao||'')+'</b>'+(r.fantasia?'<div class="muted">'+esc(r.fantasia)+'</div>':'')+'</td>'+
+    '<td>'+(r.cnae?'<span class="mono">'+fmtCnae(r.cnae)+'</span><div class="muted">'+esc(r.cnaeDesc||'')+'</div>':'')+'</td>'+
+    '<td>'+esc([r.municipio,r.uf].filter(Boolean).join('/'))+'</td>'+
+    '<td class="mono">'+(r.tels||[]).map(fmtTel).map(esc).join('<br>')+'</td>'+
+    '<td>'+(r.email?'<a href="mailto:'+esc(r.email)+'">'+esc(String(r.email).toLowerCase())+'</a>':'')+'</td>'+
+    '<td>'+(r.adm?esc(r.adm.nome)+'<div class="muted">'+esc(r.adm.qual||'')+'</div>':'')+'</td>'+
+    '<td><span class="tag t-pri">'+esc(r.fonte||'—')+'</span>'+(r.cache?'<div class="muted">cache</div>':'')+'</td>';
+}
+function detHtml(r){
+  var soc = (r.socios||[]).map(function(s){ return '<li>'+esc(s.nome)+' — '+esc(s.qual||'')+(s.entrada?' (desde '+esc(s.entrada)+')':'')+'</li>'; }).join('') || '<li class="muted">Sem quadro societário na base pública</li>';
+  var sec = (r.secundarios||[]).map(function(x){ return '<li><span class="mono">'+fmtCnae(x.cod)+'</span> '+esc(x.desc||'')+'</li>'; }).join('') || '<li class="muted">Nenhum</li>';
+  return '<td colspan="10"><div class="det-grid">'+
+    '<div><h4>Cadastro</h4>'+esc(r.end||'')+'<br>CEP '+esc(r.cep||'')+'<br>Início: '+esc(r.inicio||'')+'<br>Porte: '+esc(r.porte||'')+'<br>Natureza: '+esc(r.natureza||'')+'<br>Simples: '+(r.simples?'sim':'não')+' · MEI: '+(r.mei?'sim':'não')+'</div>'+
+    '<div><h4>CNAEs secundários</h4><ul>'+sec+'</ul></div>'+
+    '<div><h4>Quadro societário</h4><ul>'+soc+'</ul></div>'+
+    '</div></td>';
+}
+function upsertRow(r){
+  var tr = document.querySelector('tr.main[data-c="'+r.cnpj+'"]');
+  var show = matches(r);
+  if (!tr) {
+    if (!show) return;
+    tr = document.createElement('tr'); tr.className='main'; tr.dataset.c = r.cnpj;
+    $('tb').appendChild(tr);
+  }
+  tr.innerHTML = rowHtml(r);
+  tr.style.display = show ? '' : 'none';
+  var d = tr.nextElementSibling;
+  if (d && d.classList.contains('det')) d.remove();
+  $('cnt').textContent = results.size+' CNPJs';
+}
+function renderAll(){
+  var html = '';
+  results.forEach(function(r){ if (matches(r)) html += '<tr class="main" data-c="'+r.cnpj+'">'+rowHtml(r)+'</tr>'; });
+  $('tb').innerHTML = html;
+  var shown = $('tb').querySelectorAll('tr.main').length;
+  $('cnt').textContent = shown === results.size ? results.size+' CNPJs' : shown+' de '+results.size+' CNPJs';
+}
+$('tb').addEventListener('click', function(ev){
+  if (ev.target.closest('a')) return;
+  var tr = ev.target.closest('tr.main'); if (!tr) return;
+  var nx = tr.nextElementSibling;
+  if (nx && nx.classList.contains('det')) { nx.remove(); return; }
+  var r = results.get(tr.dataset.c); if (!r) return;
+  var d = document.createElement('tr'); d.className='det'; d.innerHTML = detHtml(r);
+  tr.after(d);
+});
+
+function kpis(){
+  var c = { total:results.size, Procedente:0, Verificar:0, Descartar:0, Erro:0, ativas:0 };
+  results.forEach(function(r){ c[r.cls.k]++; if (String(r.situacao||'').toUpperCase()==='ATIVA') c.ativas++; });
+  var items = [['', 'Consultados', c.total], ['Procedente','Procedentes',c.Procedente], ['Verificar','Verificar',c.Verificar], ['Descartar','Descartar',c.Descartar], ['Erro','Com erro',c.Erro], ['_ativas','Ativas na Receita',c.ativas]];
+  $('kpis').innerHTML = items.map(function(it){
+    var pct = c.total && it[0] ? ' <span>('+(it[2]/c.total*100).toFixed(1)+'%)</span>' : '';
+    return '<div class="kpi'+(filterK===it[0]&&it[0]!=='_ativas'?' on':'')+'" data-k="'+it[0]+'"><b>'+it[2].toLocaleString('pt-BR')+pct+'</b><span>'+it[1]+'</span></div>';
+  }).join('');
+  var has = results.size > 0;
+  $('btnXlsx').disabled = $('btnCsv').disabled = !has;
+  $('btnRetry').disabled = run.active || !c.Erro;
+}
+$('kpis').addEventListener('click', function(ev){
+  var k = ev.target.closest('.kpi'); if (!k || k.dataset.k==='_ativas') return;
+  filterK = (filterK === k.dataset.k) ? '' : k.dataset.k;
+  kpis(); renderAll();
+});
+$('q').addEventListener('input', renderAll);
+['uf','cnaes'].forEach(function(id){ $(id).addEventListener('change', function(){ results.forEach(function(r){ r.cls = classify(r); }); kpis(); renderAll(); }); });
+
+/* ---------- Exportação ---------- */
+function exportRows(){
+  var inc = base && baseMap && $('incBase').checked;
+  var bcols = inc ? base.header.map(function(h,i){ return { i:i, k:'Base · '+(h||('Coluna '+(i+1))) }; }).filter(function(c){ return c.i !== base.cnpjCol; }) : [];
+  var out = [];
+  results.forEach(function(r){
+    var o = {
+      'CNPJ': r.cnpj, 'CNPJ formatado': fmtCnpj(r.cnpj), 'Procedência': r.cls.k, 'Motivo': r.cls.why,
+      'Situação cadastral': r.situacao||'', 'Data da situação': r.dataSituacao||'',
+      'Razão social': r.razao||'', 'Nome fantasia': r.fantasia||'',
+      'CNAE principal': r.cnae?fmtCnae(r.cnae):'', 'Descrição CNAE': r.cnaeDesc||'',
+      'CNAEs secundários': (r.secundarios||[]).map(function(x){ return fmtCnae(x.cod)+' '+(x.desc||''); }).join(' | '),
+      'Telefone 1 (Receita)': fmtTel((r.tels||[])[0]), 'Telefone 2 (Receita)': fmtTel((r.tels||[])[1]),
+      'E-mail (Receita)': (r.email||'').toLowerCase(),
+      'Sócio-administrador': r.adm ? r.adm.nome : '', 'Qualificação': r.adm ? (r.adm.qual||'') : '',
+      'Todos os sócios': (r.socios||[]).map(function(s){ return s.nome+' ('+(s.qual||'')+')'; }).join(' | '),
+      'Endereço': r.end||'', 'Município': r.municipio||'', 'UF': r.uf||'', 'CEP': r.cep||'',
+      'Início atividade': r.inicio||'', 'Porte': r.porte||'', 'Natureza jurídica': r.natureza||'',
+      'Simples': r.simples?'Sim':'Não', 'MEI': r.mei?'Sim':'Não', 'Fonte': r.fonte||'', 'Erro': r.erro||''
+    };
+    var br = inc ? baseMap.get(r.cnpj) : null;
+    bcols.forEach(function(c){ var v = br ? br[c.i] : ''; o[c.k] = v == null ? '' : v; });
+    out.push(o);
+  });
+  return out;
+}
+function stamp(){ var d=new Date(); return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0'); }
+function download(blob, name){ var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000); }
+
+$('btnXlsx').addEventListener('click', function(){
+  var rows = exportRows(); if (!rows.length) return;
+  var keys = Object.keys(rows[0]);
+  var main = [keys].concat(rows.map(function(o){ return keys.map(function(k){ return o[k]; }); }));
+  var cnt = {}, mun = {}, ks = ['Procedente','Verificar','Descartar','Erro'];
+  rows.forEach(function(o){
+    var k = o['Procedência']; cnt[k] = (cnt[k]||0)+1;
+    var m = (o['Município'] || '(sem município)') + (o['UF'] ? '/'+o['UF'] : '');
+    mun[m] = mun[m] || { Procedente:0, Verificar:0, Descartar:0, Erro:0 }; mun[m][k]++;
+  });
+  var sum = [['Procedência','Qtde','%']];
+  ks.forEach(function(k){ sum.push([k, cnt[k]||0, rows.length ? Math.round((cnt[k]||0)/rows.length*1000)/10 : 0]); });
+  sum.push(['Total', rows.length, 100]); sum.push([]);
+  sum.push(['Município (Receita)'].concat(ks).concat(['Total']));
+  Object.keys(mun).sort(function(a,b){ return mun[b].Procedente - mun[a].Procedente || a.localeCompare(b); }).forEach(function(m){
+    var o = mun[m]; sum.push([m].concat(ks.map(function(k){ return o[k]; })).concat([ks.reduce(function(s,k){ return s+o[k]; },0)]));
+  });
+  var blob = XW.build([
+    { name:'Consulta CNPJ', rows:main, textCols:[0], filter:true },
+    { name:'Resumo', rows:sum }
+  ]);
+  download(blob, 'Consulta_CNPJ_'+stamp()+'.xlsx');
+});
+$('btnCsv').addEventListener('click', function(){
+  var rows = exportRows(); if (!rows.length) return;
+  var keys = Object.keys(rows[0]);
+  var q = function(v){ v = String(v==null?'':v); return /[";\r\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+  var lines = [keys.map(q).join(';')].concat(rows.map(function(r){ return keys.map(function(k){ return k==='CNPJ' ? '="'+r[k]+'"' : q(r[k]); }).join(';'); }));
+  download(new Blob(['﻿'+lines.join('\r\n')], { type:'text/csv;charset=utf-8' }), 'Consulta_CNPJ_'+stamp()+'.csv');
+});
+
+/* ---------- ZIP (leitura e gravação, sem bibliotecas externas) ---------- */
+var ZIP = {
+  async open(buf){
+    var u8 = new Uint8Array(buf), dv = new DataView(buf), e = -1;
+    for (var i = u8.length-22; i >= Math.max(0, u8.length-65557); i--) if (dv.getUint32(i,true) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error('o arquivo não é um .xlsx válido (talvez seja .xls antigo: salve como .xlsx ou .csv)');
+    var n = dv.getUint16(e+10,true), off = dv.getUint32(e+16,true), files = {};
+    if (off === 0xFFFFFFFF) throw new Error('arquivo grande demais (ZIP64). Salve como .csv');
+    for (var k=0;k<n;k++){
+      if (dv.getUint32(off,true) !== 0x02014b50) break;
+      var nl = dv.getUint16(off+28,true), xl = dv.getUint16(off+30,true), cl = dv.getUint16(off+32,true);
+      var name = new TextDecoder().decode(u8.subarray(off+46, off+46+nl));
+      files[name] = { method: dv.getUint16(off+10,true), csize: dv.getUint32(off+20,true), lho: dv.getUint32(off+42,true) };
+      off += 46+nl+xl+cl;
+    }
+    return {
+      has: function(nm){ return !!files[nm]; },
+      text: async function(nm){
+        var f = files[nm]; if (!f) return null;
+        var start = f.lho + 30 + dv.getUint16(f.lho+26,true) + dv.getUint16(f.lho+28,true);
+        var data = u8.subarray(start, start+f.csize), out;
+        if (f.method === 0) out = data;
+        else if (f.method === 8) {
+          if (typeof DecompressionStream === 'undefined') throw new Error('navegador sem suporte a descompactação. Use Chrome/Edge atualizado ou salve como .csv');
+          out = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+        } else throw new Error('compressão não suportada');
+        return new TextDecoder().decode(out);
+      }
+    };
+  },
+  crcT: null,
+  crc(u8){
+    if (!ZIP.crcT){ ZIP.crcT = new Uint32Array(256); for (var n=0;n<256;n++){ var c=n; for (var k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; ZIP.crcT[n]=c>>>0; } }
+    var c = 0xFFFFFFFF; for (var i=0;i<u8.length;i++) c = ZIP.crcT[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0;
+  },
+  build(entries){   // [{name, text}] -> Blob (sem compressão)
+    var enc = new TextEncoder(), parts = [], central = [], off = 0;
+    var d = new Date(), dosT = (d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1), dosD = ((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+    entries.forEach(function(e){
+      var nm = enc.encode(e.name), data = enc.encode(e.text), crc = ZIP.crc(data);
+      var h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);
+      h.setUint16(10,dosT,true); h.setUint16(12,dosD,true); h.setUint32(14,crc,true); h.setUint32(18,data.length,true); h.setUint32(22,data.length,true);
+      h.setUint16(26,nm.length,true); h.setUint16(28,0,true);
+      var c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(10,0,true);
+      c.setUint16(12,dosT,true); c.setUint16(14,dosD,true); c.setUint32(16,crc,true); c.setUint32(20,data.length,true); c.setUint32(24,data.length,true);
+      c.setUint16(28,nm.length,true); c.setUint32(42,off,true);
+      parts.push(h, nm, data); central.push(c, nm);
+      off += 30 + nm.length + data.length;
+    });
+    var cdSize = central.reduce(function(s,p){ return s + p.byteLength; }, 0);
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0,0x06054b50,true); end.setUint16(8,entries.length,true); end.setUint16(10,entries.length,true);
+    end.setUint32(12,cdSize,true); end.setUint32(16,off,true);
+    return new Blob(parts.concat(central, [end]), { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+};
+
+/* ---------- Leitor de .xlsx ---------- */
+function xmlDoc(s){ return new DOMParser().parseFromString(s, 'application/xml'); }
+function colIdx(ref){ var m = /^([A-Z]+)/.exec(ref), n = 0; if (!m) return -1; for (var i=0;i<m[1].length;i++) n = n*26 + (m[1].charCodeAt(i)-64); return n-1; }
+function colName(i){ var s=''; i++; while (i>0){ var m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+function serialToDate(v){ var d = new Date(Math.round((v-25569)*86400000)); if (isNaN(d)) return v; return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear(); }
+var XR = {
+  async open(buf){
+    var z = await ZIP.open(buf);
+    var wb = await z.text('xl/workbook.xml'); if (!wb) throw new Error('não encontrei xl/workbook.xml');
+    var rels = {}, rx = await z.text('xl/_rels/workbook.xml.rels');
+    if (rx) Array.prototype.forEach.call(xmlDoc(rx).getElementsByTagName('Relationship'), function(r){ rels[r.getAttribute('Id')] = r.getAttribute('Target'); });
+    var sheets = Array.prototype.map.call(xmlDoc(wb).getElementsByTagName('sheet'), function(s){
+      var t = rels[s.getAttribute('r:id')] || '';
+      t = t.charAt(0) === '/' ? t.slice(1) : 'xl/' + t.replace(/^\.\//,'');
+      return { name: s.getAttribute('name'), path: t };
+    }).filter(function(s){ return z.has(s.path); });
+    var sst = [], ss = await z.text('xl/sharedStrings.xml');
+    if (ss) Array.prototype.forEach.call(xmlDoc(ss).getElementsByTagName('si'), function(si){
+      var t = ''; Array.prototype.forEach.call(si.getElementsByTagName('t'), function(x){ if (x.parentNode.nodeName !== 'rPh') t += x.textContent; }); sst.push(t);
+    });
+    var dateXf = [], st = await z.text('xl/styles.xml');
+    if (st) {
+      var sd = xmlDoc(st), custom = {};
+      Array.prototype.forEach.call(sd.getElementsByTagName('numFmt'), function(n){ custom[n.getAttribute('numFmtId')] = n.getAttribute('formatCode'); });
+      var cx = sd.getElementsByTagName('cellXfs')[0];
+      if (cx) Array.prototype.forEach.call(cx.getElementsByTagName('xf'), function(x, i){
+        var id = +x.getAttribute('numFmtId'), code = custom[id];
+        dateXf[i] = (id>=14 && id<=22) || (id>=45 && id<=47) || !!(code && /[dy]/i.test(code.replace(/\[[^\]]*\]|"[^"]*"|\\./g,'')));
+      });
+    }
+    return { z:z, sheets:sheets, sst:sst, dateXf:dateXf };
+  },
+  async rows(book, name){
+    var sh = book.sheets.filter(function(s){ return s.name === name; })[0];
+    var d = xmlDoc(await book.z.text(sh.path)), out = [];
+    Array.prototype.forEach.call(d.getElementsByTagName('row'), function(r){
+      var ri = (+r.getAttribute('r') || (out.length+1)) - 1, arr = [];
+      Array.prototype.forEach.call(r.getElementsByTagName('c'), function(c){
+        var ref = c.getAttribute('r'), ci = ref ? colIdx(ref) : arr.length, t = c.getAttribute('t'), s = +c.getAttribute('s') || 0;
+        var vEl = c.getElementsByTagName('v')[0], v = '';
+        if (t === 's') v = vEl ? (book.sst[+vEl.textContent] || '') : '';
+        else if (t === 'inlineStr') v = Array.prototype.map.call(c.getElementsByTagName('t'), function(e){ return e.textContent; }).join('');
+        else if (t === 'b') v = vEl ? (vEl.textContent === '1' ? 'VERDADEIRO' : 'FALSO') : '';
+        else if (t === 'str' || t === 'e' || t === 'd') v = vEl ? vEl.textContent : '';
+        else if (vEl) { v = Number(vEl.textContent); if (book.dateXf[s]) v = serialToDate(v); }
+        arr[ci] = v;
+      });
+      for (var i=0;i<arr.length;i++) if (arr[i] === undefined) arr[i] = '';
+      out[ri] = arr;
+    });
+    for (var i=0;i<out.length;i++) if (!out[i]) out[i] = [];
+    return out;
+  }
+};
+
+/* ---------- Gravador de .xlsx ---------- */
+var XW = {
+  esc: function(s){ return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); },
+  sheet: function(sh){
+    var rows = sh.rows, textCols = sh.textCols || [], w = [], ncol = 0;
+    var body = rows.map(function(r, ri){
+      ncol = Math.max(ncol, r.length);
+      return '<row r="'+(ri+1)+'">' + r.map(function(v, ci){
+        var ref = colName(ci)+(ri+1), len = String(v==null?'':v).length;
+        w[ci] = Math.max(w[ci]||8, Math.min(50, len+2));
+        if (v === '' || v == null) return '';
+        var st = ri === 0 && sh.rows.length > 1 ? ' s="1"' : '';
+        if (typeof v === 'number' && isFinite(v) && textCols.indexOf(ci) < 0) return '<c r="'+ref+'"'+st+'><v>'+v+'</v></c>';
+        return '<c r="'+ref+'" t="inlineStr"'+st+'><is><t xml:space="preserve">'+XW.esc(v)+'</t></is></c>';
+      }).join('') + '</row>';
+    }).join('');
+    var cols = w.length ? '<cols>'+w.map(function(x,i){ return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+x+'" customWidth="1"/>'; }).join('')+'</cols>' : '';
+    var af = sh.filter && rows.length > 1 && ncol ? '<autoFilter ref="A1:'+colName(ncol-1)+rows.length+'"/>' : '';
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
+      cols+'<sheetData>'+body+'</sheetData>'+af+'</worksheet>';
+  },
+  build: function(sheets){
+    var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
+      sheets.map(function(s,i){ return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('')+'</Types>';
+    var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+    var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+
+      sheets.map(function(s,i){ return '<sheet name="'+XW.esc(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'; }).join('')+'</sheets>'+
+      (sheets[0].filter ? '<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\''+XW.esc(sheets[0].name)+'\'!$A$1:$'+colName(Math.max(0,sheets[0].rows[0].length-1))+'$'+sheets[0].rows.length+'</definedName></definedNames>' : '')+'</workbook>';
+    var wbr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+      sheets.map(function(s,i){ return '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'; }).join('')+
+      '<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+    var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F1B3D"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    var entries = [
+      { name:'[Content_Types].xml', text:ct }, { name:'_rels/.rels', text:rels },
+      { name:'xl/workbook.xml', text:wb }, { name:'xl/_rels/workbook.xml.rels', text:wbr }, { name:'xl/styles.xml', text:styles }
+    ].concat(sheets.map(function(s,i){ return { name:'xl/worksheets/sheet'+(i+1)+'.xml', text:XW.sheet(s) }; }));
+    return ZIP.build(entries);
+  }
+};
+
+/* ---------- CSV ---------- */
+function decodeText(buf){ try { return new TextDecoder('utf-8', { fatal:true }).decode(buf); } catch(e) { return new TextDecoder('windows-1252').decode(buf); } }
+function parseCsv(t){
+  t = t.replace(/^﻿/, '');
+  var nl = t.indexOf('\n'), first = nl > 0 ? t.slice(0, nl) : t;
+  var cnt = function(ch){ return first.split(ch).length - 1; };
+  var sep = [';', ',', '\t', '|'].sort(function(a,b){ return cnt(b) - cnt(a); })[0];
+  var rows = [], row = [], f = '', q = false;
+  for (var i=0;i<t.length;i++){
+    var ch = t[i];
+    if (q) { if (ch === '"') { if (t[i+1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === sep) { row.push(f); f = ''; }
+    else if (ch === '\n') { row.push(f.replace(/\r$/,'')); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f !== '' || row.length) { row.push(f.replace(/\r$/,'')); rows.push(row); }
+  return { rows: rows.filter(function(r){ return r.some(function(x){ return String(x).trim() !== ''; }); }), sep: sep };
+}
+
+/* ---------- Base de CNPJs ---------- */
+var base = null;      // { fileName, book?, csvRows?, sheet, data, hdrRow, header, cnpjCol }
+var baseMap = null;   // cnpj -> linha da base (para a exportação)
+function cellToCnpj(v){
+  if (typeof v === 'number') return isFinite(v) ? norm(String(Math.round(v))) : '';
+  var s = String(v == null ? '' : v).trim();
+  if (/\d[,.]\d+E\+\d+/i.test(s)) return 'NOTACAO';           // 5,66E+12: o Excel destruiu o número
+  return norm(s);
+}
+function detectHeader(data){
+  for (var h=0; h<Math.min(15, data.length); h++){
+    var row = data[h] || [];
+    var i = row.findIndex(function(x){ return /cnpj/i.test(String(x)); });
+    if (i >= 0) return { row:h, col:i };
+  }
+  // sem cabeçalho "CNPJ": escolhe a coluna com mais valores de 11 a 14 dígitos
+  var best = -1, bestN = 0, sample = data.slice(0, 200), ncol = Math.max.apply(null, sample.map(function(r){ return r.length; }).concat([0]));
+  for (var c=0;c<ncol;c++){ var n = sample.filter(function(r){ var d = digits(r[c]); return d.length>=11 && d.length<=14; }).length; if (n > bestN) { bestN = n; best = c; } }
+  var first = data[0] || [];
+  var hasHdr = first.some(function(x){ return typeof x === 'string' && /[a-z]/i.test(x) && digits(x).length < 8; });
+  return { row: hasHdr ? 0 : -1, col: Math.max(0, best) };
+}
+function fillSelect(sel, opts, val){ sel.innerHTML = opts.map(function(o){ return '<option value="'+esc(o.v)+'">'+esc(o.t)+'</option>'; }).join(''); if (val != null) sel.value = val; }
+
+async function loadFile(f){
+  $('fileName').textContent = 'Lendo '+f.name+'…';
+  try {
+    var buf = await f.arrayBuffer();
+    var isZip = new Uint8Array(buf.slice(0,2))[0] === 0x50 && new Uint8Array(buf.slice(0,2))[1] === 0x4b;
+    if (/\.xls$/i.test(f.name) && !isZip) throw new Error('arquivo .xls (Excel 97-2003). Abra no Excel e salve como .xlsx ou .csv');
+    base = { fileName: f.name };
+    if (isZip) {
+      base.book = await XR.open(buf);
+      if (!base.book.sheets.length) throw new Error('nenhuma aba encontrada');
+      var pref = base.book.sheets.filter(function(s){ return /^(PI|CE|base|dados|plan1|sheet1)$/i.test(s.name); })[0] || base.book.sheets[0];
+      fillSelect($('selSheet'), base.book.sheets.map(function(s){ return { v:s.name, t:s.name }; }), pref.name);
+      $('selSheet').disabled = false;
+      await loadSheet(pref.name);
+    } else {
+      var p = parseCsv(decodeText(buf));
+      base.csvRows = p.rows;
+      fillSelect($('selSheet'), [{ v:'CSV', t:'CSV (separador "'+(p.sep==='\t'?'tab':p.sep)+'")' }], 'CSV');
+      $('selSheet').disabled = true;
+      setData(p.rows);
+    }
+    $('fileName').textContent = f.name + ' · ' + (f.size/1024/1024).toFixed(1) + ' MB';
+    $('baseCfg').style.display = '';
+  } catch (e) {
+    base = null; $('baseCfg').style.display = 'none';
+    $('fileName').textContent = '';
+    alert('Não consegui ler "'+f.name+'": '+e.message);
+  }
+}
+async function loadSheet(name){
+  $('baseInfo').textContent = 'Lendo a aba '+name+'…';
+  base.sheet = name;
+  setData(await XR.rows(base.book, name));
+}
+function setData(data){
+  base.data = data;
+  var d = detectHeader(data);
+  base.hdrRow = d.row;
+  var ncol = Math.max.apply(null, data.slice(0, 50).map(function(r){ return r.length; }).concat([1]));
+  var hdr = d.row >= 0 ? data[d.row] : [];
+  base.header = []; for (var i=0;i<ncol;i++) base.header.push(String(hdr[i] == null || hdr[i] === '' ? 'Coluna '+colName(i) : hdr[i]).trim());
+  base.cnpjCol = d.col;
+  var opts = base.header.map(function(h,i){ return { v:String(i), t:colName(i)+' · '+h }; });
+  fillSelect($('selCol'), opts, String(d.col));
+  fillSelect($('selFCol'), [{ v:'', t:'(sem filtro)' }].concat(opts), '');
+  // sugere o filtro "Cliente = Não cadastrado" quando existir
+  var ci = base.header.findIndex(function(h){ return /^cliente$/i.test(h); });
+  if (ci >= 0 && bodyRows().some(function(r){ return /^n[ãa]o cadastrado$/i.test(String(r[ci]).trim()); })) {
+    $('selFCol').value = String(ci); fillValues();
+    var opt = Array.prototype.find.call($('selFVal').options, function(o){ return /^n[ãa]o cadastrado$/i.test(o.value); });
+    if (opt) $('selFVal').value = opt.value;
+  } else fillValues();
+  baseStats();
+}
+function bodyRows(){ return base.data.slice(base.hdrRow + 1).filter(function(r){ return r && r.some(function(x){ return String(x).trim() !== ''; }); }); }
+function fillValues(){
+  var fc = $('selFCol').value;
+  if (fc === '') { fillSelect($('selFVal'), [{ v:'', t:'—' }], ''); $('selFVal').disabled = true; return; }
+  var cnt = {}; bodyRows().forEach(function(r){ var v = String(r[+fc] == null ? '' : r[+fc]).trim(); cnt[v] = (cnt[v]||0) + 1; });
+  var vals = Object.keys(cnt).sort(function(a,b){ return cnt[b] - cnt[a]; }).slice(0, 500);
+  fillSelect($('selFVal'), [{ v:'\u0000all', t:'(todos)' }].concat(vals.map(function(v){ return { v:v, t:(v||'(vazio)')+' · '+cnt[v].toLocaleString('pt-BR') }; })), vals[0]);
+  $('selFVal').disabled = false;
+}
+function filteredRows(){
+  var fc = $('selFCol').value, fv = $('selFVal').value;
+  var rows = bodyRows();
+  if (fc !== '' && fv !== '\u0000all') rows = rows.filter(function(r){ return String(r[+fc] == null ? '' : r[+fc]).trim() === fv; });
+  return rows;
+}
+function baseStats(){
+  if (!base) return;
+  base.cnpjCol = +$('selCol').value;
+  var all = bodyRows().length, rows = filteredRows(), seen = new Set(), padded = 0, inval = 0, sci = 0, empty = 0;
+  rows.forEach(function(r){
+    var raw = r[base.cnpjCol], c = cellToCnpj(raw);
+    if (!c) { empty++; return; }
+    if (c === 'NOTACAO') { sci++; return; }
+    var rd = typeof raw === 'number' ? String(Math.round(raw)) : digits(raw);
+    if (rd.length < 14) padded++;
+    if (!validCnpj(c)) inval++;
+    seen.add(c);
+  });
+  base.stats = { all:all, rows:rows.length, uniq:seen.size };
+  var parts = [
+    '<b>'+all.toLocaleString('pt-BR')+'</b> linhas na base',
+    '<b>'+rows.length.toLocaleString('pt-BR')+'</b> após o filtro',
+    '<b>'+seen.size.toLocaleString('pt-BR')+'</b> CNPJs únicos'
+  ];
+  if (padded) parts.push(padded.toLocaleString('pt-BR')+' com zeros à esquerda repostos');
+  if (inval) parts.push('<span class="bad">'+inval.toLocaleString('pt-BR')+' com dígito inválido</span>');
+  if (empty) parts.push(empty.toLocaleString('pt-BR')+' sem CNPJ');
+  if (sci) parts.push('<span class="bad">'+sci.toLocaleString('pt-BR')+' em notação científica (5,66E+12): refaça o CSV com a coluna como texto</span>');
+  $('baseInfo').innerHTML = parts.join(' · ');
+}
+function useBase(){
+  if (!base) return;
+  baseStats();
+  var list = [], seen = new Set(); baseMap = new Map();
+  bodyRows().forEach(function(r){ var c = cellToCnpj(r[base.cnpjCol]); if (c && c !== 'NOTACAO' && !baseMap.has(c)) baseMap.set(c, r); });
+  filteredRows().forEach(function(r){ var c = cellToCnpj(r[base.cnpjCol]); if (c && c !== 'NOTACAO' && !seen.has(c)) { seen.add(c); list.push(c); } });
+  $('list').value = list.join('\n');
+  listInfo();
+  log(list.length.toLocaleString('pt-BR')+' CNPJs da base prontos para o lote. Clique em "Iniciar lote".');
+}
+function listInfo(){
+  var l = parseList($('list').value);
+  var cached = 0; l.forEach(function(c){ if (cacheGet(c)) cached++; });
+  var gap = +$('gap').value || 0, novos = l.length - cached;
+  $('listInfo').textContent = l.length ? l.length.toLocaleString('pt-BR')+' CNPJs no lote · '+cached.toLocaleString('pt-BR')+' já no cache · tempo estimado ~'+fmtTime(novos*(gap+600)/1000) : '';
+}
+$('list').addEventListener('input', function(){ clearTimeout(listInfo.t); listInfo.t = setTimeout(listInfo, 400); });
+$('file').addEventListener('change', function(ev){ var f = ev.target.files[0]; if (f) loadFile(f); ev.target.value = ''; });
+$('selSheet').addEventListener('change', function(){ loadSheet($('selSheet').value); });
+$('selCol').addEventListener('change', baseStats);
+$('selFCol').addEventListener('change', function(){ fillValues(); baseStats(); });
+$('selFVal').addEventListener('change', baseStats);
+$('btnUseBase').addEventListener('click', useBase);
+$('btnDropBase').addEventListener('click', function(){ base = null; baseMap = null; $('baseCfg').style.display = 'none'; $('fileName').textContent = ''; });
+// arrastar e soltar em qualquer lugar da página
+var dz = $('drop'), dragN = 0;
+document.addEventListener('dragenter', function(e){ if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) { dragN++; dz.classList.add('over'); } });
+document.addEventListener('dragleave', function(){ if (--dragN <= 0) { dragN = 0; dz.classList.remove('over'); } });
+document.addEventListener('dragover', function(e){ e.preventDefault(); });
+document.addEventListener('drop', function(e){ e.preventDefault(); dragN = 0; dz.classList.remove('over'); var f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+
+/* ---------- Botões ---------- */
+function setBtns(){
+  $('btnStart').disabled = run.active; $('btnOne').disabled = run.active;
+  $('btnPause').disabled = !run.active; $('btnStop').disabled = !run.active;
+  $('btnPause').textContent = run.paused ? 'Continuar' : 'Pausar';
+  kpis();
+}
+$('btnOne').addEventListener('click', async function(){
+  var c = norm($('one').value); if (!c) return;
+  $('btnOne').disabled = true; log('Consultando '+fmtCnpj(c)+'…');
+  var r = await consult(c, $('useCache').checked);
+  upsertRow(r); renderAll(); kpis(); showCache();
+  log(r.erro ? 'Resultado: '+r.erro : 'Consulta concluída ('+r.fonte+').');
+  $('btnOne').disabled = false;
+  var tr = document.querySelector('tr.main[data-c="'+c+'"]'); if (tr) { tr.scrollIntoView({block:'center'}); tr.click(); }
+});
+$('one').addEventListener('keydown', function(e){ if (e.key==='Enter') $('btnOne').click(); });
+$('btnStart').addEventListener('click', function(){
+  var list = parseList($('list').value);
+  if (!list.length) { alert('Cole CNPJs ou carregue uma planilha.'); return; }
+  var gap = +$('gap').value || 0;
+  log('Iniciando '+list.length+' CNPJs…');
+  runBatch(list);
+});
+$('btnPause').addEventListener('click', function(){ run.paused = !run.paused; log(run.paused?'Pausado.':'Continuando…'); setBtns(); });
+$('btnStop').addEventListener('click', function(){ run.stop = true; run.paused = false; });
+$('btnRetry').addEventListener('click', function(){
+  var list = []; results.forEach(function(r){ if (r.cls.k==='Erro') list.push(r.cnpj); });
+  list.forEach(function(c){ try { localStorage.removeItem(CK+c); } catch(e){} });
+  runBatch(list);
+});
+$('btnClear').addEventListener('click', function(){ if (run.active) return; results.clear(); filterK=''; renderAll(); kpis(); $('barI').style.width='0'; $('prog').textContent=''; log(''); });
+$('btnClearCache').addEventListener('click', function(){ cacheClear(); showCache(); });
+$('prov').addEventListener('change', function(){ if ($('prov').value==='cnpjws' && +$('gap').value < 20000) $('gap').value = 20500; });
+
+kpis(); showCache();
+})();
+</script>
+</body>
+</html>
